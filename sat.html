@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Găsitor Sateliți — Antenă Parabolică</title>
+  <meta name="theme-color" content="#0b1220" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: #0b1220;
+      color: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 14px;
+    }
+    .app { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
+    header { text-align: center; padding: 6px 0; }
+    header h1 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.3px; }
+    header p { font-size: 0.85rem; color: #94a3b8; margin-top: 2px; }
+    .card {
+      background: #131c31;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+    label { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 6px; font-weight: 600; }
+    select, input {
+      width: 100%;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    select:focus, input:focus { border-color: #38bdf8; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-gps {
+      width: 100%;
+      margin-top: 10px;
+      background: #172554;
+      color: #7dd3fc;
+      border: 1px solid #1d4ed8;
+      border-radius: 11px;
+      padding: 11px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-gps:active { transform: scale(0.99); }
+    .status { font-size: 0.8rem; color: #94a3b8; margin-top: 8px; text-align: center; min-height: 1.1em; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .metric-box { background: #0f172a; border-radius: 12px; padding: 10px 6px; border: 1px solid #1e293b; }
+    .metric-title { font-size: 0.72rem; color: #94a3b8; }
+    .metric-val { font-size: 1.55rem; font-weight: 800; color: #34d399; margin-top: 4px; }
+    .metric-val::after { content: "°"; font-size: 1rem; color: #6ee7b7; }
+    .visible-msg { margin-top: 10px; font-size: 0.85rem; text-align: center; font-weight: 600; }
+    .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mode-btn {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-btn.active { background: #34d399; color: #064e3b; border-color: #10b981; }
+    .hidden { display: none !important; }
+    .compass-wrap {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      margin: 6px auto;
+      border-radius: 50%;
+      background: radial-gradient(circle, #0f172a 60%, #1e293b 100%);
+      border: 3px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .ring {
+      position: absolute;
+      inset: 0;
+      transition: transform 0.08s linear;
+    }
+    .cardinal {
+      position: absolute;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #94a3b8;
+    }
+    .cardinal.n { top: 10px; left: 50%; transform: translateX(-50%); color: #f87171; }
+    .cardinal.s { bottom: 10px; left: 50%; transform: translateX(-50%); }
+    .cardinal.e { right: 12px; top: 50%; transform: translateY(-50%); }
+    .cardinal.w { left: 12px; top: 50%; transform: translateY(-50%); }
+    .sat-marker {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid #ffffff;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 12px #38bdf8;
+    }
+    .phone-arrow {
+      position: relative;
+      z-index: 5;
+      text-align: center;
+      pointer-events: none;
+    }
+    .phone-arrow span { display: block; font-size: 1.5rem; color: #34d399; line-height: 1; }
+    .phone-arrow small { font-size: 0.75rem; color: #e2e8f0; font-weight: 700; }
+    .heading-readout { text-align: center; font-size: 0.82rem; color: #94a3b8; margin-top: 6px; }
+    .ar-wrap {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #020617;
+      border: 2px solid #334155;
+    }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .reticle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 68px;
+      height: 68px;
+      transform: translate(-50%, -50%);
+      border: 3px solid #60a5fa;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .reticle::after {
+      content: "+";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #ffffff;
+      font-size: 1.2rem;
+    }
+    .ar-target {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: rgba(52, 211, 153, 0.25);
+      border: 3px solid #34d399;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .ar-edge {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 120px;
+      height: 30px;
+      display: none;
+      align-items: center;
+      justify-content: flex-end;
+      pointer-events: none;
+      z-index: 5;
+      color: #fbbf24;
+      font-weight: 800;
+      font-size: 1.2rem;
+    }
+    .ar-hud {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.78);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      display: flex;
+      justify-content: space-between;
+      z-index: 6;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>📡 Găsitor Sateliți</h1>
+      <p>Îndreaptă antena parabolică spre satelit</p>
+    </header>
+
+    <div class="card">
+      <label for="sat">Satelitul dorit</label>
+      <select id="sat"></select>
+      <div id="customSat" class="hidden" style="margin-top: 10px;">
+        <label for="customLon">Longitudinea satelitului (°E pozitiv, °W negativ)</label>
+        <input id="customLon" type="number" step="0.1" value="13.0" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label for="lat">Latitudine (°N)</label>
+          <input id="lat" type="number" step="0.0001" value="40.4168" />
+        </div>
+        <div>
+          <label for="lon">Longitudine (°E)</label>
+          <input id="lon" type="number" step="0.0001" value="-3.7038" />
+        </div>
+      </div>
+      <button id="locate" class="btn-gps" type="button">📍 Folosește locația mea (GPS)</button>
+      <div id="locStatus" class="status">Apasă GPS pentru locația ta exactă</div>
+    </div>
+
+    <div class="card">
+      <div class="metrics">
+        <div class="metric-box">
+          <div class="metric-title">Azimut (busolă)</div>
+          <div id="az" class="metric-val">--</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-title">Elevație (în sus)</div>
+          <div id="el" class="metric-val">--</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-title">Rotația LNB</div>
+          <div id="skew" class="metric-val">--</div>
+        </div>
+      </div>
+      <div id="visible" class="visible-msg"></div>
+    </div>
+
+    <div class="modes">
+      <button id="modeCompass" class="mode-btn active" type="button">🧭 Busolă</button>
+      <button id="modeAR" class="mode-btn" type="button">📷 Cameră (AR)</button>
+    </div>
+
+    <div id="compassView" class="card">
+      <div class="compass-wrap">
+        <div id="ring" class="ring">
+          <span class="cardinal n">N</span>
+          <span class="cardinal e">E</span>
+          <span class="cardinal s">S</span>
+          <span class="cardinal w">V</span>
+          <div id="satMarker" class="sat-marker"></div>
+        </div>
+        <div class="phone-arrow">
+          <span>↑</span>
+          <small>tu</small>
+        </div>
+      </div>
+      <div id="sensorInfo" class="heading-readout">Rotește telefonul orizontal pentru a alinia punctul cu săgeata</div>
+    </div>
+
+    <div id="arView" class="card hidden" style="padding: 8px;">
+      <div class="ar-wrap">
+        <video id="video" autoplay playsinline muted></video>
+        <div id="reticle" class="reticle"></div>
+        <div id="arTarget" class="ar-target">🛰️</div>
+        <div id="arEdge" class="ar-edge">➤</div>
+        <div class="ar-hud">
+          <span id="hudHeading">Busolă: --°</span>
+          <span id="hudElev">Înclinare: --°</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    // Dezactiveaza orice Service Worker vechi blocat in cache
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(regs) {
+        regs.forEach(function(r) { r.unregister(); });
+      });
+    }
+
+    const SATELLITES = [
+      { name: 'Hotbird 13°E — România, Italia, TV gratuit', lon: 13.0 },
+      { name: 'Astra 19.2°E — Germania, Europa Centrală', lon: 19.2 },
+      { name: 'Eutelsat 16°E — Total TV, Balcani', lon: 16.0 },
+      { name: 'Thor 0.8°W — Digi / Focus Sat', lon: -0.8 },
+      { name: 'Hellas Sat 39°E — Telekom / Dolce', lon: 39.0 },
+      { name: 'Hispasat 30°W — Spania, Portugalia', lon: -30.0 },
+      { name: 'Eutelsat 9°E — Europa Centrală', lon: 9.0 },
+      { name: 'Astra 4A 5°E — Nordic, Baltic', lon: 5.0 },
+      { name: 'Türksat 42°E — Turcia', lon: 42.0 },
+      { name: 'Astra 2E 28.2°E — UK (Sky/BBC)', lon: 28.2 },
+      { name: '➕ Satelit personalizat (setează longitudinea)', lon: null }
+    ];
+
+    const state = {
+      lat: 40.4168,
+      lon: -3.7038,
+      satLon: 13.0,
+      heading: 0,
+      elevation: 0,
+      hasOrientation: false,
+      az: null,
+      el: null,
+      skew: null,
+      mode: 'compass',
+      stream: null,
+      locked: false,
+      audioCtx: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const D2R = Math.PI / 180;
+    const R2D = 180 / Math.PI;
+    const RE = 6378.137;
+    const RS = 42164.0;
+
+    function lookAngles(latDeg, lonDeg, satLonDeg) {
+      const phi = latDeg * D2R;
+      const dLon = (satLonDeg - lonDeg) * D2R;
+      const azRad = Math.atan2(Math.sin(dLon), -Math.sin(phi) * Math.cos(dLon));
+      const az = (azRad * R2D + 180 + 360) % 360;
+      const cosPsi = Math.cos(phi) * Math.cos(dLon);
+      const el = Math.atan((cosPsi - RE / RS) / Math.sqrt(Math.max(1e-9, 1 - cosPsi * cosPsi))) * R2D;
+      const skew = -Math.atan2(Math.sin(dLon), Math.tan(phi)) * R2D;
+      return { az, el, skew };
+    }
+
+    function norm180(deg) {
+      return ((deg + 180) % 360 + 360) % 360 - 180;
+    }
+
+    function beepLock() {
+      try {
+        if (navigator.vibrate) navigator.vibrate(70);
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!state.audioCtx) state.audioCtx = new Ctx();
+        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.09, state.audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + 0.15);
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start();
+        osc.stop(state.audioCtx.currentTime + 0.16);
+      } catch (_) {}
+    }
+
+    function recalc() {
+      const lat = parseFloat($('lat').value);
+      const lon = parseFloat($('lon').value);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      state.lat = lat;
+      state.lon = lon;
+      const { az, el, skew } = lookAngles(lat, lon, state.satLon);
+      state.az = az;
+      state.el = el;
+      state.skew = skew;
+      $('az').textContent = az.toFixed(1);
+      $('el').textContent = el.toFixed(1);
+      $('skew').textContent = (skew >= 0 ? '+' : '') + skew.toFixed(1);
+      $('visible').textContent = el > 0
+        ? `✅ Satelit vizibil. Azimut = ${Math.round(az)}°, ridică antena ${Math.round(el)}°.`
+        : `❌ Satelitul este sub orizont (${el.toFixed(1)}°).`;
+      $('visible').style.color = el > 0 ? '#34d399' : '#f87171';
+      updateUI();
+    }
+
+    function updateUI() {
+      if (state.az === null) return;
+      const ring = $('ring');
+      const marker = $('satMarker');
+      if (ring && marker) {
+        ring.style.transform = `rotate(${-state.heading}deg)`;
+        const a = state.az * D2R;
+        marker.style.left = `${50 + 42 * Math.sin(a)}%`;
+        marker.style.top = `${50 - 42 * Math.cos(a)}%`;
+        const aligned = Math.abs(norm180(state.az - state.heading)) <= 4;
+        marker.style.background = aligned ? '#22c55e' : '#38bdf8';
+        marker.style.boxShadow = aligned ? '0 0 18px #22c55e' : '0 0 12px #38bdf8';
+        if (state.hasOrientation) {
+          $('sensorInfo').textContent = `Orientare telefon: ${Math.round(state.heading)}° | Țintă satelit: ${Math.round(state.az)}°`;
+        }
+        if (aligned && !state.locked && state.mode === 'compass') { state.locked = true; beepLock(); }
+        else if (!aligned && state.mode === 'compass') { state.locked = false; }
+      }
+
+      if (state.mode === 'ar') {
+        const target = $('arTarget'), edge = $('arEdge'), reticle = $('reticle');
+        const dAz = norm180(state.az - state.heading);
+        const dEl = state.el - state.elevation;
+        $('hudHeading').textContent = `Busolă: ${Math.round(state.heading)}° (țintă ${Math.round(state.az)}°)`;
+        $('hudElev').textContent = `Înclinare: ${Math.round(state.elevation)}° (țintă ${Math.round(state.el)}°)`;
+
+        const inView = Math.abs(dAz) <= 27.5 && Math.abs(dEl) <= 22.5;
+        const locked = Math.abs(dAz) <= 4 && Math.abs(dEl) <= 4;
+        if (inView) {
+          target.style.display = 'flex';
+          target.style.left = `${Math.max(8, Math.min(92, 50 + (dAz / 27.5) * 42))}%`;
+          target.style.top = `${Math.max(8, Math.min(92, 50 - (dEl / 22.5) * 42))}%`;
+          edge.style.display = 'none';
+        } else {
+          target.style.display = 'none';
+          edge.style.display = 'flex';
+          edge.style.transform = `translate(-50%, -50%) rotate(${Math.atan2(-dEl, dAz) * R2D}deg)`;
+        }
+        reticle.style.borderColor = locked ? '#22c55e' : '#60a5fa';
+        if (locked && !state.locked) { state.locked = true; beepLock(); }
+        else if (!locked) { state.locked = false; }
+      }
+    }
+
+    function handleOrientation(e) {
+      let heading = null;
+      if (typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading)) {
+        heading = e.webkitCompassHeading;
+      } else if (typeof e.alpha === 'number' && e.alpha !== null) {
+        heading = (360 - e.alpha) % 360;
+      }
+      if (heading !== null) {
+        state.hasOrientation = true;
+        state.heading = (state.heading + norm180(heading - state.heading) * 0.35 + 360) % 360;
+      }
+      if (typeof e.beta === 'number' && e.beta !== null) {
+        state.elevation = Math.max(-90, Math.min(90, e.beta - 90));
+      }
+      updateUI();
+    }
+
+    function startSensors() {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission().then((res) => {
+          if (res === 'granted') window.addEventListener('deviceorientation', handleOrientation, true);
+        }).catch(() => {});
+      } else {
+        window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+        window.addEventListener('deviceorientation', (e) => {
+          if (!state.hasOrientation || e.absolute) handleOrientation(e);
+        }, true);
+      }
+    }
+
+    async function startCamera() {
+      const video = $('video');
+      const status = $('locStatus');
+      if (!video) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        status.textContent = '⚠️ Browserul nu suportă accesul la cameră.';
+        return;
+      }
+      try {
+        if (state.stream) state.stream.getTracks().forEach((t) => t.stop());
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        } catch (_) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+        state.stream = stream;
+        video.srcObject = stream;
+        video.setAttribute('playsinline', '');
+        video.muted = true;
+        await video.play();
+      } catch (err) {
+        status.textContent = `⚠️ Cameră blocată (${err.name}). Apasă pe lacătul din bara de adresă -> Permisiuni -> Cameră.`;
+      }
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      state.locked = false;
+      startSensors();
+      const isCompass = mode === 'compass';
+      $('modeCompass').classList.toggle('active', isCompass);
+      $('modeAR').classList.toggle('active', !isCompass);
+      $('compassView').classList.toggle('hidden', !isCompass);
+      $('arView').classList.toggle('hidden', isCompass);
+      if (isCompass && state.stream) {
+        state.stream.getTracks().forEach((t) => t.stop());
+        state.stream = null;
+      }
+      if (!isCompass) startCamera();
+      updateUI();
+    }
+
+    function useGPS() {
+      const status = $('locStatus');
+      if (!navigator.geolocation) {
+        status.textContent = '⚠️ GPS indisponibil pe acest telefon.';
+        return;
+      }
+      status.textContent = '📡 Se caută poziția GPS...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          $('lat').value = pos.coords.latitude.toFixed(4);
+          $('lon').value = pos.coords.longitude.toFixed(4);
+          status.textContent = `✅ GPS actualizat (precizie ±${Math.round(pos.coords.accuracy)} m).`;
+          recalc();
+        },
+        (err) => { status.textContent = `⚠️ Eroare GPS: ${err.message}`; },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const satSelect = $('sat');
+      SATELLITES.forEach((s, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = s.name;
+        satSelect.appendChild(opt);
+      });
+      satSelect.addEventListener('change', () => {
+        const s = SATELLITES[parseInt(satSelect.value, 10)];
+        $('customSat').classList.toggle('hidden', s.lon !== null);
+        if (s.lon !== null) state.satLon = s.lon;
+        recalc();
+      });
+      $('customLon').addEventListener('input', () => {
+        const v = parseFloat($('customLon').value);
+        if (Number.isFinite(v)) { state.satLon = v; recalc(); }
+      });
+      $('lat').addEventListener('input', recalc);
+      $('lon').addEventListener('input', recalc);
+      $('locate').addEventListener('click', () => { startSensors(); useGPS(); });
+      $('modeCompass').addEventListener('click', () => setMode('compass'));
+      $('modeAR').addEventListener('click', () => setMode('ar'));
+      document.body.addEventListener('touchstart', startSensors, { once: true });
+      startSensors();
+      recalc();
+    });
+  </script>
+</body>
+</html>
