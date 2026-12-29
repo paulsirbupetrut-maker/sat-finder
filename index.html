@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>Găsitor Sateliți — Antenă Parabolică</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>📡 Găsitor Sateliți</h1>
+    <p class="sub">Îndreaptă antena parabolică spre satelit</p>
+  </header>
+
+  <main>
+    <!-- Selector satelit -->
+    <section class="card">
+      <label for="sat">Satelitul dorit</label>
+      <select id="sat"></select>
+      <div id="customSat" class="hidden">
+        <label for="customLon">Longitudine satelit (° Est pozitiv, Vest negativ)</label>
+        <input id="customLon" type="number" step="0.1" placeholder="ex: 13.0" />
+      </div>
+    </section>
+
+    <!-- Locație -->
+    <section class="card">
+      <div class="row">
+        <label for="lat">Latitudine (°N)</label>
+        <label for="lon">Longitudine (°E)</label>
+      </div>
+      <div class="row">
+        <input id="lat" type="number" step="0.0001" placeholder="44.43" />
+        <input id="lon" type="number" step="0.0001" placeholder="26.10" />
+      </div>
+      <button id="locate" class="btn ghost">📍 Folosește locația mea (GPS)</button>
+      <p id="locStatus" class="hint"></p>
+    </section>
+
+    <!-- Rezultate -->
+    <section class="card results">
+      <div class="metric">
+        <span class="label">Azimut (busolă)</span>
+        <span class="value" id="az">—</span>
+        <span class="unit">°</span>
+      </div>
+      <div class="metric">
+        <span class="label">Elevație (în sus)</span>
+        <span class="value" id="el">—</span>
+        <span class="unit">°</span>
+      </div>
+      <div class="metric">
+        <span class="label">Rotația LNB</span>
+        <span class="value" id="skew">—</span>
+        <span class="unit">°</span>
+      </div>
+      <p id="visible" class="hint"></p>
+    </section>
+
+    <!-- Butoane mod -->
+    <section class="modes">
+      <button id="modeCompass" class="btn active">🧭 Busolă</button>
+      <button id="modeAR" class="btn">📷 Cameră (AR)</button>
+    </section>
+
+    <!-- Vizualizare Busolă -->
+    <section id="compassView" class="view">
+      <div class="compass">
+        <div class="compass-ring" id="ring">
+          <span class="dir n">N</span>
+          <span class="dir e">E</span>
+          <span class="dir s">S</span>
+          <span class="dir w">V</span>
+          <div class="sat-marker" id="satMarker"></div>
+        </div>
+        <div class="compass-center">
+          <div class="phone-top">↑ tu</div>
+        </div>
+      </div>
+      <p class="hint center">Rotește telefonul până când ◆ (satelit) ajunge deasupra săgeții ↑.</p>
+    </section>
+
+    <!-- Vizualizare AR -->
+    <section id="arView" class="view hidden">
+      <div class="ar-stage">
+        <video id="video" playsinline muted autoplay></video>
+        <div class="ar-overlay">
+          <div class="reticle" id="reticle"></div>
+          <div class="ar-target" id="arTarget">◆</div>
+          <div class="ar-edge" id="arEdge"></div>
+        </div>
+      </div>
+      <p class="hint center">Ține telefonul ca o cameră spre cer. Adu ◆ în interiorul cercului.</p>
+    </section>
+
+    <!-- Instrucțiuni -->
+    <section class="card help">
+      <h2>Cum îl folosești</h2>
+      <ol>
+        <li>Alege satelitul (ex. Hotbird 13°E pentru multe canale românești).</li>
+        <li>Apasă <b>Locația mea</b> sau introdu manual lat/lon (GPS nu e obligatoriu).</li>
+        <li><b>Azimutul</b> = direcția orizontală (citește-o cu busola fizică sau cu cea din aplicație).</li>
+        <li><b>Elevația</b> = cât de mult ridici antena față de orizont.</li>
+        <li><b>Rotația LNB</b> = înclină convertorul (pozitiv = spre dreapta, negativ = spre stânga).</li>
+        <li>Folosește modul <b>Cameră (AR)</b> pentru a vedea exact unde e satelitul pe cer.</li>
+        <li>Strânge antena, reglează ușor și urmărește semnalul pe receptor.</li>
+      </ol>
+    </section>
+
+    <p id="sensorError" class="error hidden"></p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
